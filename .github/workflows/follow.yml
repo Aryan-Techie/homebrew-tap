@@ -1,0 +1,51 @@
+# Points the formula at Dekko's newest release, if it installs and its test passes.
+name: Follow the releases
+
+on:
+  schedule:
+    - cron: 17 */6 * * *
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: follow
+
+jobs:
+  follow:
+    runs-on: macos-26
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2 # 2026.12.16.1
+        with:
+          token: ${{ github.token }}
+      - name: Look for a newer release
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$(brew --repository aryan-techie/tap)"
+          tag=$(gh release view --repo Aryan-Techie/phonebox-dekko --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if grep -q "/$tag.tar.gz" Formula/dekko.rb; then echo "$tag is here"; exit; fi
+          url="https://github.com/Aryan-Techie/phonebox-dekko/archive/refs/tags/$tag.tar.gz"
+          curl -fsSL "$url" -o "$RUNNER_TEMP/dekko.tar.gz"
+          sum=$(shasum -a 256 "$RUNNER_TEMP/dekko.tar.gz" | cut -d ' ' -f 1)
+          sed -i '' -e "s|^  url .*|  url \"$url\"|" -e "s|^  sha256 .*|  sha256 \"$sum\"|" Formula/dekko.rb
+          git diff
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Try it
+        if: steps.look.outputs.tag
+        run: |
+          brew style aryan-techie/tap
+          brew install aryan-techie/tap/dekko
+          brew test aryan-techie/tap/dekko
+      - name: Keep it
+        if: steps.look.outputs.tag
+        env:
+          TAG: ${{ steps.look.outputs.tag }}
+        run: |
+          cd "$(brew --repository aryan-techie/tap)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "dekko ${TAG#v}"
+          git push origin HEAD:main
