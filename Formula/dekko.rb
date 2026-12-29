@@ -1,8 +1,8 @@
 class Dekko < Formula
   desc "Turns an old phone into a touch panel for your computer, with PhoneBox"
   homepage "https://dekko.aroice.in"
-  url "https://github.com/Aryan-Techie/phonebox-dekko/archive/refs/tags/v1.27.0.tar.gz"
-  sha256 "0136318602aa9ea3a22c80a27bbcf234bbec4fc1f1e12930e75166383943807a"
+  url "https://github.com/Aryan-Techie/phonebox-dekko/archive/refs/tags/v1.28.0.tar.gz"
+  sha256 "468ed8c1f65f3839bd950a5488024da4fccf439c6a9090cd1d2913846848e412"
   license "MIT"
   head "https://github.com/Aryan-Techie/phonebox-dekko.git", branch: "main"
 
